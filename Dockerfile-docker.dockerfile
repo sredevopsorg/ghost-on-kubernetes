@@ -2,7 +2,7 @@
 # The image is built with official Node 26 on Debian Trixie (LTS)  image and uses the Google's Distroless nodejs26-debian13 image in the runtime for security and minimalism.
 
 # Stage 1: Build Environment
-FROM docker.io/node:26-trixie AS build-env
+FROM docker.io/node:26-trixie@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f AS build-env
 USER root
 # Installs dependencies for sqlite3 node dependencies, and jemalloc for memory allocation
 RUN apt update && \
@@ -57,7 +57,7 @@ RUN mv -v $GHOST_CONTENT $GHOST_CONTENT_ORIGINAL && \
     chmod -v 1755 $GHOST_CONTENT
 
 # Stage 2: Final Image
-FROM gcr.io/distroless/nodejs26-debian13:debug-nonroot AS runtime 
+FROM gcr.io/distroless/nodejs26-debian13:debug-nonroot@sha256:1c7362037d3f97c9d77c4954e8a4ac527242478237e13190f36244c518ed1f57 AS runtime 
 
 # Set the installation directory and content directory for Ghost
 ENV GHOST_INSTALL_SRC=/var/lib/ghost

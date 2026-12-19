@@ -15,7 +15,7 @@
 # PVC, ownership is handled by an init container, and credentials must never live in an image layer.
 #
 # Stage 1: Build Environment
-FROM docker.io/node:26-trixie AS build-env
+FROM docker.io/node:26-trixie@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f AS build-env
 USER root
 # Create a new user and group named "nonroot" with the UID 65532 and GID 65532, not a member of the root, sudo, and sys groups, and set the home directory to /home/nonroot.
 # This user is used to run the Ghost application in the container for security reasons.
@@ -90,7 +90,7 @@ RUN npm cache clean --force
 RUN node -e 'require("better-sqlite3"); if (!require("@tryghost/image-transform").canTransformFiles()) throw new Error("sharp not installed");'
 
 # Stage 2: Final Image
-FROM gcr.io/distroless/nodejs26-debian13:debug-nonroot AS runtime 
+FROM gcr.io/distroless/nodejs26-debian13:debug-nonroot@sha256:1c7362037d3f97c9d77c4954e8a4ac527242478237e13190f36244c518ed1f57 AS runtime 
 
 # Set the installation directory and content directory for Ghost
 ENV GHOST_INSTALL_SRC=/home/nonroot/app/ghost
