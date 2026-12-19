@@ -1,5 +1,5 @@
 # This Dockerfile is used to build a container image for running Ghost, a popular open-source blogging platform, on Kubernetes.
-# The image is built with official Node 24 on Debian Trixie (LTS) image and uses the Distroless base image for security and minimalism.
+# The image is built with official Node 26 on Debian Trixie (LTS) image and uses the Distroless base image for security and minimalism.
 #
 # Ghost is installed from the official GitHub release tarball rather than via `npx ghost-cli install`.
 # Ghost-CLI is deprecated as of the Ghost 7.0 platform update (6.x is the last line that uses it), so the
@@ -15,7 +15,7 @@
 # PVC, ownership is handled by an init container, and credentials must never live in an image layer.
 #
 # Stage 1: Build Environment
-FROM docker.io/node:24-trixie@sha256:a9ccfa0a937cdfbe4d6ffe4ed62802b88bdb2fcaf3d4ab7ac300e6d3f006c70d AS build-env
+FROM docker.io/node:26-trixie AS build-env
 USER root
 # Create a new user and group named "nonroot" with the UID 65532 and GID 65532, not a member of the root, sudo, and sys groups, and set the home directory to /home/nonroot.
 # This user is used to run the Ghost application in the container for security reasons.
@@ -90,7 +90,7 @@ RUN npm cache clean --force
 RUN node -e 'require("better-sqlite3"); if (!require("@tryghost/image-transform").canTransformFiles()) throw new Error("sharp not installed");'
 
 # Stage 2: Final Image
-FROM gcr.io/distroless/nodejs24-debian13:latest@sha256:51e7a46572a894c9c7be64145d557fc3f9ae167d52b86aa9dcf8daea99d06e55 AS runtime
+FROM gcr.io/distroless/nodejs26-debian13:latest AS runtime
 
 # Set the installation directory and content directory for Ghost
 ENV GHOST_INSTALL_SRC=/home/nonroot/app/ghost

@@ -1,8 +1,8 @@
 # This Dockerfile is used to build a container image for running Ghost, a popular open-source blogging platform, on Docker.
-# The image is built with official Node 24 on Debian Trixie (LTS)  image and uses the Google's Distroless nodejs24-debian13 image in the runtime for security and minimalism.
+# The image is built with official Node 26 on Debian Trixie (LTS)  image and uses the Google's Distroless nodejs26-debian13 image in the runtime for security and minimalism.
 
 # Stage 1: Build Environment
-FROM docker.io/node:24-trixie@sha256:a9ccfa0a937cdfbe4d6ffe4ed62802b88bdb2fcaf3d4ab7ac300e6d3f006c70d AS build-env
+FROM docker.io/node:26-trixie AS build-env
 USER root
 # Installs dependencies for sqlite3 node dependencies, and jemalloc for memory allocation
 RUN apt update && \
@@ -57,7 +57,7 @@ RUN mv -v $GHOST_CONTENT $GHOST_CONTENT_ORIGINAL && \
     chmod -v 1755 $GHOST_CONTENT
 
 # Stage 2: Final Image
-FROM gcr.io/distroless/nodejs24-debian13:debug-nonroot@sha256:98ed3909440ac9143887fd94baf3188961e110a87a287e70c4036d2b346c4571 AS runtime 
+FROM gcr.io/distroless/nodejs26-debian13:debug-nonroot AS runtime 
 
 # Set the installation directory and content directory for Ghost
 ENV GHOST_INSTALL_SRC=/var/lib/ghost
