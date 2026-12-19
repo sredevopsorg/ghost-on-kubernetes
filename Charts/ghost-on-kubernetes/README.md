@@ -1,7 +1,8 @@
 # Ghost on Kubernetes Helm Chart
 
 Deploy [Ghost](https://ghost.org) CMS on Kubernetes with a hardened, rootless,
-multi-arch container image.
+multi-arch container image. For image variants and the shared security defaults,
+see the [project README](../../README.md#images-and-security).
 
 ## Prerequisites
 
