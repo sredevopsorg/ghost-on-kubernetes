@@ -1,9 +1,8 @@
 # This Dockerfile is used to build a container image for running Ghost, a popular open-source blogging platform, on Kubernetes.
-# The image is built with official Node 24 on Debian Trixie (LTS) image and uses the Distroless base image for security and minimalism.
+# The image is built with official Node 26 on Debian Trixie (LTS) image and uses the Distroless base image for security and minimalism.
 #
-# Ghost is installed from the official GitHub release tarball rather than via `npx ghost-cli install`.
-# Ghost-CLI is deprecated as of the Ghost 7.0 platform update (6.x is the last line that uses it), so the
-# install path below mirrors the upstream `6-next` methodology instead:
+# Ghost is installed directly from the official GitHub release tarball, following the upstream `6-next`
+# methodology:
 #   * the exact release artifact and its SHA-256 are pinned, so a rebuild cannot pick up a different tarball
 #     than the one that was reviewed,
 #   * dependencies come from Ghost's own pruned lockfile (--frozen-lockfile), so the tree is installed
@@ -15,7 +14,7 @@
 # PVC, ownership is handled by an init container, and credentials must never live in an image layer.
 #
 # Stage 1: Build Environment
-FROM docker.io/node:24-trixie@sha256:a9ccfa0a937cdfbe4d6ffe4ed62802b88bdb2fcaf3d4ab7ac300e6d3f006c70d AS build-env
+FROM docker.io/node:26-trixie@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f AS build-env
 USER root
 # Create a new user and group named "nonroot" with the UID 65532 and GID 65532, not a member of the root, sudo, and sys groups, and set the home directory to /home/nonroot.
 # This user is used to run the Ghost application in the container for security reasons.
@@ -43,10 +42,13 @@ ENV GHOST_TARBALL_URL="https://github.com/TryGhost/Ghost/releases/download/v${GH
 ARG GHOST_TARBALL_SHA256
 ENV GHOST_TARBALL_SHA256=$GHOST_TARBALL_SHA256
 
-# Corepack installs the exact pnpm that Ghost pins in its "packageManager" field, so the package manager
-# itself is version-locked by the tarball rather than by whatever is newest on the registry.
+# Node 26 no longer ships Corepack, so install a pinned Corepack explicitly. Corepack then installs the exact
+# pnpm that Ghost pins in its "packageManager" field, keeping the package manager version-locked by the
+# tarball rather than by whatever is newest on the registry.
 # This runs as root because "corepack enable" writes shims into the Node installation prefix.
-RUN corepack enable
+ARG COREPACK_VERSION=0.37.0
+RUN npm install --global "corepack@${COREPACK_VERSION}" && \
+    corepack enable pnpm
 
 USER nonroot
 RUN mkdir -pv "$GHOST_INSTALL"
@@ -55,6 +57,8 @@ RUN mkdir -pv "$GHOST_INSTALL"
 # and /tmp keeps them out of the layer that is copied into the final image.
 ENV XDG_CACHE_HOME=/tmp/xdg-cache
 ENV XDG_DATA_HOME=/tmp/xdg-data
+# Corepack downloads pnpm during the first pnpm invocation; never wait for an interactive confirmation.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR "$GHOST_INSTALL"
 
 # Download the release tarball and verify it against the pinned digest before anything is unpacked.
@@ -90,7 +94,7 @@ RUN npm cache clean --force
 RUN node -e 'require("better-sqlite3"); if (!require("@tryghost/image-transform").canTransformFiles()) throw new Error("sharp not installed");'
 
 # Stage 2: Final Image
-FROM gcr.io/distroless/nodejs24-debian13:debug-nonroot@sha256:98ed3909440ac9143887fd94baf3188961e110a87a287e70c4036d2b346c4571 AS runtime 
+FROM gcr.io/distroless/nodejs26-debian13:debug-nonroot@sha256:1c7362037d3f97c9d77c4954e8a4ac527242478237e13190f36244c518ed1f57 AS runtime 
 
 # Set the installation directory and content directory for Ghost
 ENV GHOST_INSTALL_SRC=/home/nonroot/app/ghost
