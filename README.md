@@ -10,6 +10,9 @@ Maintained by ***[SREDevOps.org](https://www.sredevops.org)**: SRE, DevOps, Linu
 
 This repository implements Ghost CMS v6.xx.x from [@TryGhost (Official)](https://github.com/TryGhost/Ghost) on Kubernetes with a custom built image, which delivers significant improvements for production use and security features in Kubernetes.
 
+[Ghost on Kubernetes (v6.x) by SREDevOps.Org](https://github.com/user-attachments/assets/d14c4881-f587-4687-af0b-e925e58d12b7)
+
+
 ### **Enhanced Security**
 
 * **Non-Root Execution:** Both the Ghost and MySQL components run exclusively as a non-root user (UID/GID 65532) in Kubernetes, preventing potential privilege escalation attacks.
