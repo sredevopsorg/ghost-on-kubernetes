@@ -20,9 +20,15 @@ RUN groupadd -g 65532 nonroot && \
     chown -Rfv 65532:65532 /home/nonroot && \
     chown -Rfv 65532:65532 /var/lib/ghost
 
+# Node 26 no longer ships Corepack, so install a pinned Corepack explicitly. Corepack then provides the pnpm
+# that Ghost's installation uses, with the Corepack bootstrap itself version-locked.
+# This runs as root because "corepack enable" writes shims into the Node installation prefix.
+ARG COREPACK_VERSION=0.37.0
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN npm install --global "corepack@${COREPACK_VERSION}" && \
+    corepack enable pnpm
 
 USER nonroot
 WORKDIR /home/nonroot
@@ -40,9 +46,6 @@ ENV GHOST_CONTENT_ORIGINAL=/var/lib/ghost/content.orig
 RUN mkdir -pv "$GHOST_INSTALL" || true
 
 # Install the latest version of Ghost CLI globally and config some workarounds to build arm64 version in Github without timeout failures
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable || true
 
 RUN npx ghost-cli install $GHOST_VERSION --dir $GHOST_INSTALL --db mysql --dbhost mysql --no-prompt --no-stack --no-setup --color --process local
 

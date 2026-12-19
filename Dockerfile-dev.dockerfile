@@ -43,10 +43,13 @@ ENV GHOST_TARBALL_URL="https://github.com/TryGhost/Ghost/releases/download/v${GH
 ARG GHOST_TARBALL_SHA256
 ENV GHOST_TARBALL_SHA256=$GHOST_TARBALL_SHA256
 
-# Corepack installs the exact pnpm that Ghost pins in its "packageManager" field, so the package manager
-# itself is version-locked by the tarball rather than by whatever is newest on the registry.
+# Node 26 no longer ships Corepack, so install a pinned Corepack explicitly. Corepack then installs the exact
+# pnpm that Ghost pins in its "packageManager" field, keeping the package manager version-locked by the
+# tarball rather than by whatever is newest on the registry.
 # This runs as root because "corepack enable" writes shims into the Node installation prefix.
-RUN corepack enable
+ARG COREPACK_VERSION=0.37.0
+RUN npm install --global "corepack@${COREPACK_VERSION}" && \
+    corepack enable pnpm
 
 USER nonroot
 RUN mkdir -pv "$GHOST_INSTALL"
@@ -55,6 +58,8 @@ RUN mkdir -pv "$GHOST_INSTALL"
 # and /tmp keeps them out of the layer that is copied into the final image.
 ENV XDG_CACHE_HOME=/tmp/xdg-cache
 ENV XDG_DATA_HOME=/tmp/xdg-data
+# Corepack downloads pnpm during the first pnpm invocation; never wait for an interactive confirmation.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR "$GHOST_INSTALL"
 
 # Download the release tarball and verify it against the pinned digest before anything is unpacked.
