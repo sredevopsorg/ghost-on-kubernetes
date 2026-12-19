@@ -1,9 +1,8 @@
 # This Dockerfile is used to build a container image for running Ghost, a popular open-source blogging platform, on Kubernetes.
 # The image is built with official Node 26 on Debian Trixie (LTS) image and uses the Distroless base image for security and minimalism.
 #
-# Ghost is installed from the official GitHub release tarball rather than via `npx ghost-cli install`.
-# Ghost-CLI is deprecated as of the Ghost 7.0 platform update (6.x is the last line that uses it), so the
-# install path below mirrors the upstream `6-next` methodology instead:
+# Ghost is installed directly from the official GitHub release tarball, following the upstream `6-next`
+# methodology:
 #   * the exact release artifact and its SHA-256 are pinned, so a rebuild cannot pick up a different tarball
 #     than the one that was reviewed,
 #   * dependencies come from Ghost's own pruned lockfile (--frozen-lockfile), so the tree is installed
