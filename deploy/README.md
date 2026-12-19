@@ -20,41 +20,31 @@ deploy/
     └── external-services/
 ```
 
-If you prefer a fully parameterized install, use the Helm chart instead
-(`Charts/ghost-on-kubernetes`). Kustomize has no templating: overlays are plain
-patches.
+If you prefer a fully parameterized install, use the [Helm chart](../Charts/ghost-on-kubernetes/README.md)
+instead. Kustomize has no templating: overlays are plain patches.
 
 ## Prerequisites
 
 * `kustomize` v5 or newer, or `kubectl` v1.24+ (which embeds Kustomize).
 * A StorageClass, unless you set one explicitly (see below).
 
-Render without applying to inspect the result:
-
-```bash
-kubectl kustomize deploy/overlays/development
-# or
-kustomize build deploy/overlays/development
-```
-
 ## Quick start
 
 ```bash
-# A development example overlay:
-kubectl kustomize deploy/overlays/development 
-# Apply the previously generated manifest
-kubectl kustomize deploy/overlays/development | kubectl apply -f -
+# Render an overlay without applying it
+kubectl kustomize deploy/overlays/development
 
-# Base defaults (same objects as the old per-file kubectl apply sequence):
+# Apply the base or an example overlay
 kubectl apply -k deploy/
-
-# A ready-made example overlay:
 kubectl apply -k deploy/overlays/production
 ```
 
+Every overlay is an example: review its domain, storage class, and credentials
+before applying it. For a local test deployment, see [Preview locally](#preview-locally).
+
 ## The base
 
-`deploy/base/` holds the same 15 objects as before (the files were only moved):
+`deploy/base/` contains the base manifests:
 
 | File | Objects |
 | :---- | :---- |
@@ -68,7 +58,44 @@ kubectl apply -k deploy/overlays/production
 | 07-ingress.yaml | Ingress `ghost-on-kubernetes-ingress` |
 
 Every object sets `metadata.namespace: ghost-on-kubernetes`. Editing the base is
-still the recommended way to change values for a single deployment.
+the simplest way to change values for a single deployment.
+
+### Apply the manifests without Kustomize
+
+You can apply the files one by one from the repository root. Use this order so
+the namespace, configuration, and storage exist before the workloads that use
+them:
+
+```bash
+kubectl apply -f deploy/base/00-namespace.yaml
+kubectl apply -f deploy/base/01-mysql-config.yaml
+kubectl apply -f deploy/base/01-valkey-config.yaml
+kubectl apply -f deploy/base/04-ghost-config.yaml
+kubectl apply -f deploy/base/01-tls.yaml
+kubectl apply -f deploy/base/02-pvc.yaml
+kubectl apply -f deploy/base/03-service.yaml
+kubectl apply -f deploy/base/05-mysql.yaml
+kubectl apply -f deploy/base/05-valkey.yaml
+kubectl apply -f deploy/base/06-ghost-deployment.yaml
+kubectl apply -f deploy/base/07-ingress.yaml
+```
+
+`kubectl apply -k deploy/` applies the same objects in one operation.
+
+## Preview locally
+
+The development overlay sets Ghost's public and admin URLs to
+`http://localhost:2368`, removes the Ingress, and drops the placeholder TLS
+Secret:
+
+```bash
+kubectl apply -k deploy/overlays/development
+kubectl port-forward -n ghost-on-kubernetes service/ghost-on-kubernetes-service 2368:2368
+```
+
+Open <http://localhost:2368>. For another overlay, set both `url` and
+`admin.url` in Ghost's configuration to `http://localhost:2368`, update its
+Secret, and restart the Ghost pods.
 
 ## Overlays
 
@@ -269,18 +296,6 @@ support clustering (see the note in `base/02-pvc.yaml`).
 * **Config patches replace the whole JSON** - see above.
 * **cert-manager resources** are not part of the Kubernetes core schemas; validate
   them with `kubeconform -ignore-missing-schemas`.
-
-## Migration from the per-file apply sequence
-
-Nothing was deleted; the manifests moved into `base/`.
-
-| Before | Now |
-| :---- | :---- |
-| `kubectl apply -f deploy/00-namespace.yaml` | `kubectl apply -f deploy/base/00-namespace.yaml` |
-| `kubectl apply -f deploy/01-... deploy/02-... ...` (manual order) | `kubectl apply -k deploy/` |
-| `kubectl apply -f deploy/06-ghost-deployment.yaml` | `kubectl apply -f deploy/base/06-ghost-deployment.yaml` |
-
-Applying the individual files in order still works, from `deploy/base/`.
 
 ## Validating changes
 
