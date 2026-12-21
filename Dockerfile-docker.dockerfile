@@ -12,7 +12,7 @@
 # while keeping the non-root UID 65532 and credentials out of image layers so it can also run outside Kubernetes.
 #
 # Stage 1: Build Environment
-FROM docker.io/node:26-trixie@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f AS build-env
+FROM docker.io/node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS build-env
 USER root
 # Installs dependencies for sqlite3 node dependencies, and jemalloc for memory allocation
 RUN apt update && \
